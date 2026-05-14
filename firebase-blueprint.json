@@ -1,0 +1,66 @@
+{
+  "entities": {
+    "Transfer": {
+      "title": "Transfer",
+      "description": "A shared piece of text or a file transfer metadata.",
+      "type": "object",
+      "properties": {
+        "content": {
+          "type": "string",
+          "description": "The text content or the download URL of the file."
+        },
+        "fileName": {
+          "type": "string",
+          "description": "The original name of the file (if applicable)."
+        },
+        "fileType": {
+          "type": "string",
+          "description": "The MIME type of the file (if applicable)."
+        },
+        "fileSize": {
+          "type": "number",
+          "description": "The size of the file in bytes."
+        },
+        "type": {
+          "type": "string",
+          "enum": ["text", "file"],
+          "description": "The type of transfer."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the transfer was created."
+        },
+        "senderId": {
+          "type": "string",
+          "description": "The UID of the sender."
+        },
+        "senderDeviceId": {
+          "type": "string",
+          "description": "A unique identifier for the sending device."
+        }
+      },
+      "required": ["content", "type", "createdAt", "senderId"]
+    },
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Public user profile information.",
+      "type": "object",
+      "properties": {
+        "displayName": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      }
+    }
+  },
+  "firestore": {
+    "/users/{userId}/transfers/{transferId}": {
+      "schema": "Transfer",
+      "description": "User-specific transfers. Only accessible by the owner."
+    },
+    "/users/{userId}/public/profile": {
+      "schema": "UserProfile",
+      "description": "User's public profile data."
+    }
+  }
+}

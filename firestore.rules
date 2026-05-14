@@ -1,0 +1,53 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function isValidTransfer(data) {
+      return data.content is string && data.content.size() <= 1048576 
+             && data.type in ['text', 'file']
+             && data.createdAt == request.time
+             && data.senderId == request.auth.uid
+             && (!('fileName' in data) || (data.fileName is string && data.fileName.size() <= 255))
+             && (!('fileType' in data) || (data.fileType is string && data.fileType.size() <= 100))
+             && (!('fileSize' in data) || (data.fileSize is number))
+             && (!('senderDeviceId' in data) || (data.senderDeviceId is string && data.senderDeviceId.size() <= 128));
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      
+      match /transfers/{transferId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(transferId) && isValidTransfer(incoming());
+        allow delete: if isOwner(userId);
+      }
+
+      match /public/profile {
+        allow read: if isSignedIn();
+        allow write: if isOwner(userId) && incoming().keys().hasAll(['updatedAt']) && incoming().updatedAt == request.time;
+      }
+    }
+  }
+}
